@@ -15,7 +15,6 @@ type AuditLogger interface {
 	LogEvent(AuditEvent)
 }
 
-// EncounterService handles business logic for encounters and audit events.
 type EncounterService struct {
 	encounterStorer EncounterStorer
 	auditLogger     AuditLogger
@@ -25,8 +24,7 @@ func NewEncounterService(e EncounterStorer, a AuditLogger) *EncounterService {
 	return &EncounterService{encounterStorer: e, auditLogger: a}
 }
 
-// CreateEncounterInput carries the caller-supplied fields for a new encounter.
-// IDs and timestamps are assigned by the service, not the caller.
+// CreateEncounterInput Input we are expecting from handler layer
 type CreateEncounterInput struct {
 	PatientID     string
 	ProviderID    string
