@@ -1,4 +1,4 @@
-package domain
+package internal
 
 import "time"
 
@@ -10,6 +10,7 @@ const (
 )
 
 type AuditEvent struct {
+	EventID     string      `json:"eventId"`
 	Actor       string      `json:"actor"`
 	Action      AuditAction `json:"action"`
 	EncounterID string      `json:"encounterId"`

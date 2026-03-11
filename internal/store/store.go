@@ -3,28 +3,10 @@ package store
 import (
 	"fmt"
 
-	"jiminihealth/internal/domain"
+	domain "jiminihealth/internal"
 )
 
-// EncounterNotFoundError is returned when a lookup by ID yields no result.
-type EncounterNotFoundError struct {
-	ID string
-}
-
-func (e *EncounterNotFoundError) Error() string {
-	return fmt.Sprintf("encounter not found: %s", e.ID)
-}
-
-// Store defines the data-access contract for encounters and audit events.
-type Store interface {
-	SaveEncounter(encounter domain.Encounter)
-	GetEncounterByID(encounterID string) (domain.Encounter, error)
-	ListEncounters() []domain.Encounter
-	SaveAuditEvent(event domain.AuditEvent)
-	ListAuditEvents() []domain.AuditEvent
-}
-
-// InMemoryStore is an in-memory implementation of Store.
+// InMemoryStore just gonna do it all in memory
 type InMemoryStore struct {
 	encounters map[string]domain.Encounter
 	auditLog   []domain.AuditEvent
@@ -33,6 +15,7 @@ type InMemoryStore struct {
 func NewStore() *InMemoryStore {
 	return &InMemoryStore{
 		encounters: make(map[string]domain.Encounter),
+		auditLog:   []domain.AuditEvent{},
 	}
 }
 
@@ -62,4 +45,12 @@ func (s *InMemoryStore) SaveAuditEvent(event domain.AuditEvent) {
 
 func (s *InMemoryStore) ListAuditEvents() []domain.AuditEvent {
 	return s.auditLog
+}
+
+type EncounterNotFoundError struct {
+	ID string
+}
+
+func (e *EncounterNotFoundError) Error() string {
+	return fmt.Sprintf("encounter not found: %s", e.ID)
 }
