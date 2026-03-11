@@ -16,13 +16,18 @@ type AuditLogger interface {
 	LogEvent(ctx context.Context, event AuditEvent)
 }
 
+type ApplicationLogger interface {
+	InfoWithObject(msg string, obj any)
+}
+
 type EncounterService struct {
 	encounterStorer EncounterStorer
 	auditLogger     AuditLogger
+	logger          ApplicationLogger
 }
 
-func NewEncounterService(e EncounterStorer, a AuditLogger) *EncounterService {
-	return &EncounterService{encounterStorer: e, auditLogger: a}
+func NewEncounterService(e EncounterStorer, a AuditLogger, l ApplicationLogger) *EncounterService {
+	return &EncounterService{encounterStorer: e, auditLogger: a, logger: l}
 }
 
 // CreateEncounterInput Input we are expecting from handler layer
@@ -61,6 +66,7 @@ func (s *EncounterService) CreateEncounter(ctx context.Context, input CreateEnco
 		Timestamp:   now,
 	})
 
+	s.logger.InfoWithObject("Encounter created", encounter)
 	return encounter, nil
 }
 
@@ -79,5 +85,6 @@ func (s *EncounterService) GetEncounter(ctx context.Context, encounterID string)
 		Timestamp:   time.Now().UTC(),
 	})
 
+	s.logger.InfoWithObject("Encounter retrieved", encounter)
 	return encounter, nil
 }

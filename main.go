@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"jiminihealth/internal"
+	"jiminihealth/internal/logger"
 	"jiminihealth/internal/store"
 )
 
@@ -21,9 +22,10 @@ func main() {
 }
 
 func newServer() http.Handler {
+	logger := logger.NewLogger(nil)
 	s := store.NewStore()
 	auditService := internal.NewAuditService(s)
-	encounterService := internal.NewEncounterService(s, auditService)
+	encounterService := internal.NewEncounterService(s, auditService, logger)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /encounters", createEncounterHandler(encounterService))
