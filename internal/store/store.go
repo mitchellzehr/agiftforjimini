@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"time"
 
 	domain "jiminihealth/internal"
 )
@@ -43,8 +44,31 @@ func (s *InMemoryStore) SaveAuditEvent(event domain.AuditEvent) {
 	s.auditLog = append(s.auditLog, event)
 }
 
-func (s *InMemoryStore) ListAuditEvents() []domain.AuditEvent {
-	return s.auditLog
+func (s *InMemoryStore) ListAuditEvents(start, end string) []domain.AuditEvent {
+	var from, to *time.Time
+
+	if start != "" {
+		if t, err := time.Parse(time.RFC3339, start); err == nil {
+			from = &t
+		}
+	}
+	if end != "" {
+		if t, err := time.Parse(time.RFC3339, end); err == nil {
+			to = &t
+		}
+	}
+
+	results := []domain.AuditEvent{}
+	for _, evt := range s.auditLog {
+		if from != nil && evt.Timestamp.Before(*from) {
+			continue
+		}
+		if to != nil && evt.Timestamp.After(*to) {
+			continue
+		}
+		results = append(results, evt)
+	}
+	return results
 }
 
 type EncounterNotFoundError struct {

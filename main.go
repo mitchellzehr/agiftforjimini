@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"jiminihealth/internal"
-	"jiminihealth/internal/logger"
 	"jiminihealth/internal/store"
+	"jiminihealth/internal/logger"
 )
 
 func main() {
@@ -136,7 +136,10 @@ type auditEventResponse struct {
 
 func listAuditEventsHandler(svc *internal.AuditService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		events := svc.ListEvents(r.Context())
+		start := r.URL.Query().Get("start")
+		end := r.URL.Query().Get("end")
+
+		events := svc.ListEvents(r.Context(), start, end)
 		response := make([]auditEventResponse, len(events))
 		for i, e := range events {
 			response[i] = toAuditEventResponse(e)
