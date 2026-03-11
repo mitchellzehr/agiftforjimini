@@ -11,19 +11,19 @@ const (
 )
 
 type Encounter struct {
-	EncounterID   string        `json:"encounterId"`
-	PatientID     string        `json:"patientId"     phi:"true"`
-	ProviderID    string        `json:"providerId"`
-	EncounterDate time.Time     `json:"encounterDate"`
-	EncounterType EncounterType `json:"encounterType"`
-	ClinicalData  ClinicalData  `json:"clinicalData" phi:"true"`
-	Metadata      Metadata      `json:"metadata"`
+	EncounterID   string
+	PatientID     string `phi:"true"`
+	ProviderID    string
+	EncounterDate time.Time
+	EncounterType EncounterType
+	ClinicalData  ClinicalData `phi:"true"`
+	Metadata      Metadata
 }
 
 type ClinicalData map[string]any
 
 type Metadata struct {
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
-	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CreatedBy string
 }

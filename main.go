@@ -53,13 +53,27 @@ func authMiddleware(next http.Handler) http.Handler {
 }
 
 // --- Handlers ---
-
 type createEncounterRequest struct {
 	PatientID     string                 `json:"patientId"`
 	ProviderID    string                 `json:"providerId"`
 	EncounterDate time.Time              `json:"encounterDate"`
 	EncounterType internal.EncounterType `json:"encounterType"`
 	ClinicalData  internal.ClinicalData  `json:"clinicalData"`
+}
+
+type encounterResponse struct {
+	EncounterID   string                 `json:"encounterId"`
+	ProviderID    string                 `json:"providerId"`
+	EncounterDate time.Time              `json:"encounterDate"`
+	EncounterType internal.EncounterType `json:"encounterType"`
+	ClinicalData  internal.ClinicalData  `json:"clinicalData"`
+	Metadata      metadataResponse       `json:"metadata"`
+}
+
+type metadataResponse struct {
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	CreatedBy string    `json:"createdBy"`
 }
 
 func createEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
@@ -87,7 +101,7 @@ func createEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
 			return
 		}
 
-		writeJSON(w, http.StatusCreated, encounter)
+		writeJSON(w, http.StatusCreated, toEncounterResponse(encounter))
 	}
 }
 
@@ -106,18 +120,30 @@ func getEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
 			return
 		}
 
-		writeJSON(w, http.StatusOK, encounter)
+		writeJSON(w, http.StatusOK, toEncounterResponse(encounter))
 	}
+}
+
+type auditEventResponse struct {
+	EventID     string               `json:"eventId"`
+	Actor       string               `json:"actor"`
+	Action      internal.AuditAction `json:"action"`
+	EncounterID string               `json:"encounterId"`
+	Timestamp   time.Time            `json:"timestamp"`
 }
 
 func listAuditEventsHandler(svc *internal.AuditService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, svc.ListEvents(r.Context()))
+		events := svc.ListEvents(r.Context())
+		response := make([]auditEventResponse, len(events))
+		for i, e := range events {
+			response[i] = toAuditEventResponse(e)
+		}
+		writeJSON(w, http.StatusOK, response)
 	}
 }
 
 // --- Helpers ---
-
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -126,4 +152,29 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
+}
+
+func toEncounterResponse(e internal.Encounter) encounterResponse {
+	return encounterResponse{
+		EncounterID:   e.EncounterID,
+		ProviderID:    e.ProviderID,
+		EncounterDate: e.EncounterDate,
+		EncounterType: e.EncounterType,
+		ClinicalData:  e.ClinicalData,
+		Metadata: metadataResponse{
+			CreatedAt: e.Metadata.CreatedAt,
+			UpdatedAt: e.Metadata.UpdatedAt,
+			CreatedBy: e.Metadata.CreatedBy,
+		},
+	}
+}
+
+func toAuditEventResponse(e internal.AuditEvent) auditEventResponse {
+	return auditEventResponse{
+		EventID:     e.EventID,
+		Actor:       e.Actor,
+		Action:      e.Action,
+		EncounterID: e.EncounterID,
+		Timestamp:   e.Timestamp,
+	}
 }

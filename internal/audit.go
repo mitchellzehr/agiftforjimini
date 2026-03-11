@@ -10,9 +10,9 @@ const (
 )
 
 type AuditEvent struct {
-	EventID     string      `json:"eventId"`
-	Actor       string      `json:"actor"`
-	Action      AuditAction `json:"action"`
-	EncounterID string      `json:"encounterId"`
-	Timestamp   time.Time   `json:"timestamp"`
+	EventID     string
+	Actor       string
+	Action      AuditAction
+	EncounterID string
+	Timestamp   time.Time
 }
