@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"context"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,7 +13,7 @@ type EncounterStorer interface {
 }
 
 type AuditLogger interface {
-	LogEvent(AuditEvent)
+	LogEvent(ctx context.Context, event AuditEvent)
 }
 
 type EncounterService struct {
@@ -31,11 +32,11 @@ type CreateEncounterInput struct {
 	EncounterDate time.Time
 	EncounterType EncounterType
 	ClinicalData  ClinicalData
-	CreatedBy     string
 }
 
 // CreateEncounter persists a new encounter and records an audit event.
-func (s *EncounterService) CreateEncounter(input CreateEncounterInput) (Encounter, error) {
+func (s *EncounterService) CreateEncounter(ctx context.Context, input CreateEncounterInput) (Encounter, error) {
+	actor := ActorFromContext(ctx)
 	now := time.Now().UTC()
 	encounter := Encounter{
 		EncounterID:   uuid.NewString(),
@@ -47,14 +48,14 @@ func (s *EncounterService) CreateEncounter(input CreateEncounterInput) (Encounte
 		Metadata: Metadata{
 			CreatedAt: now,
 			UpdatedAt: now,
-			CreatedBy: input.CreatedBy,
+			CreatedBy: actor,
 		},
 	}
 
 	s.encounterStorer.SaveEncounter(encounter)
-	s.auditLogger.LogEvent(AuditEvent{
+	s.auditLogger.LogEvent(ctx, AuditEvent{
 		EventID:     uuid.NewString(),
-		Actor:       input.CreatedBy,
+		Actor:       actor,
 		Action:      AuditActionCreate,
 		EncounterID: encounter.EncounterID,
 		Timestamp:   now,
@@ -64,15 +65,15 @@ func (s *EncounterService) CreateEncounter(input CreateEncounterInput) (Encounte
 }
 
 // GetEncounter retrieves a single encounter by ID and records an audit event.
-func (s *EncounterService) GetEncounter(encounterID string, actor string) (Encounter, error) {
+func (s *EncounterService) GetEncounter(ctx context.Context, encounterID string) (Encounter, error) {
 	encounter, err := s.encounterStorer.GetEncounterByID(encounterID)
 	if err != nil {
 		return Encounter{}, err
 	}
 
-	s.auditLogger.LogEvent(AuditEvent{
+	s.auditLogger.LogEvent(ctx, AuditEvent{
 		EventID:     uuid.NewString(),
-		Actor:       actor,
+		Actor:       ActorFromContext(ctx),
 		Action:      AuditActionRead,
 		EncounterID: encounterID,
 		Timestamp:   time.Now().UTC(),

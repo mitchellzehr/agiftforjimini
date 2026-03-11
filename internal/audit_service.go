@@ -1,5 +1,7 @@
 package internal
 
+import "context"
+
 // AuditStorer is the store interface the AuditService needs.
 type AuditStorer interface {
 	SaveAuditEvent(event AuditEvent)
@@ -15,10 +17,11 @@ func NewAuditService(storer AuditStorer) *AuditService {
 }
 
 // LogEvent satisfies the AuditLogger interface used by EncounterService.
-func (s *AuditService) LogEvent(event AuditEvent) {
+// LogEvent satisfies the AuditLogger interface used by EncounterService.
+func (s *AuditService) LogEvent(ctx context.Context, event AuditEvent) {
 	s.storer.SaveAuditEvent(event)
 }
 
-func (s *AuditService) ListAuditEvents() []AuditEvent {
+func (s *AuditService) ListEvents(ctx context.Context) []AuditEvent {
 	return s.storer.ListAuditEvents()
 }

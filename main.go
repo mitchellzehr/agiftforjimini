@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -12,11 +11,16 @@ import (
 	"jiminihealth/internal/store"
 )
 
-type contextKey string
-
-const actorKey contextKey = "actor"
-
 func main() {
+	addr := ":8080"
+	log.Printf("server listening on %s", addr)
+	server := newServer()
+	if err := http.ListenAndServe(addr, authMiddleware(server)); err != nil {
+		log.Fatalf("server error: %v", err)
+	}
+}
+
+func newServer() http.Handler {
 	s := store.NewStore()
 	auditService := internal.NewAuditService(s)
 	encounterService := internal.NewEncounterService(s, auditService)
@@ -25,12 +29,7 @@ func main() {
 	mux.HandleFunc("POST /encounters", createEncounterHandler(encounterService))
 	mux.HandleFunc("GET /encounters/{id}", getEncounterHandler(encounterService))
 	mux.HandleFunc("GET /audit/encounters", listAuditEventsHandler(auditService))
-
-	addr := ":8080"
-	log.Printf("server listening on %s", addr)
-	if err := http.ListenAndServe(addr, authMiddleware(mux)); err != nil {
-		log.Fatalf("server error: %v", err)
-	}
+	return mux
 }
 
 // --- Auth Middleware ---
@@ -48,7 +47,7 @@ func authMiddleware(next http.Handler) http.Handler {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
-		ctx := context.WithValue(r.Context(), actorKey, validAPIKeys[key])
+		ctx := internal.WithActor(r.Context(), validAPIKeys[key])
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -76,14 +75,12 @@ func createEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
 			return
 		}
 
-		actor := r.Context().Value(actorKey).(string)
-		encounter, err := svc.CreateEncounter(internal.CreateEncounterInput{
+		encounter, err := svc.CreateEncounter(r.Context(), internal.CreateEncounterInput{
 			PatientID:     req.PatientID,
 			ProviderID:    req.ProviderID,
 			EncounterDate: req.EncounterDate,
 			EncounterType: req.EncounterType,
 			ClinicalData:  req.ClinicalData,
-			CreatedBy:     actor,
 		})
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to create encounter")
@@ -97,9 +94,8 @@ func createEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
 func getEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		encounterID := r.PathValue("id")
-		actor := r.Context().Value(actorKey).(string)
 
-		encounter, err := svc.GetEncounter(encounterID, actor)
+		encounter, err := svc.GetEncounter(r.Context(), encounterID)
 		if err != nil {
 			var notFound *store.EncounterNotFoundError
 			if errors.As(err, &notFound) {
@@ -116,7 +112,7 @@ func getEncounterHandler(svc *internal.EncounterService) http.HandlerFunc {
 
 func listAuditEventsHandler(svc *internal.AuditService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, svc.ListAuditEvents())
+		writeJSON(w, http.StatusOK, svc.ListEvents(r.Context()))
 	}
 }
 
